@@ -9,7 +9,7 @@ The workflow consists of:
 1. Spatial preprocessing: candidate stations, road-segment discretization, demand weighting, and downtown/suburban division.
 2. IMCM: improved maximal covering location model.
 3. IFDLM: improved flow demand location model.
-4. Spatial layout comparison, marginal contribution analysis, and urban–suburban heterogeneity analysis.
+4. Spatial layout comparison, marginal contribution analysis, and downtown–suburban heterogeneity analysis.
 5. Tripartite evolutionary game: replicator dynamics and ESS analysis (Appendix A).
 6. Figure generation for station-budget sensitivity and evolutionary trajectories.
 
@@ -49,12 +49,12 @@ bet-charging-location-game/
 │           ├── code_for_Fig9(b).m      % Figure 9(b)
 │           ├── code_for_Fig10(a).m     % Figure 10(a)
 │           ├── code_for_Fig10(b).m     % Figure 10(b)
-│           ├── code_for_Fig11(a).m     % Figure 12(a)
-│           ├── code_for_Fig11(b).m     % Figure 12(b)
-│           ├── code_for_Fig12(a).m     % Figure 13(a)
-│           ├── code_for_Fig12(b).m     % Figure 13(b)
-│           ├── code_for_Fig13(a).m     % Figure 11(a)
-│           ├── code_for_Fig13(b).m     % Figure 11(b)
+│           ├── code_for_Fig11(a).m     % Figure 11(a)
+│           ├── code_for_Fig11(b).m     % Figure 11(b)
+│           ├── code_for_Fig12(a).m     % Figure 12(a)
+│           ├── code_for_Fig12(b).m     % Figure 12(b)
+│           ├── code_for_Fig13(a).m     % Figure 13(a)
+│           ├── code_for_Fig13(b).m     % Figure 13(b)
 │           └── code_for_Fig14.m        % Figure 14
 ├── data/
 │   ├── figure4_IMCM_sensitivity.csv
