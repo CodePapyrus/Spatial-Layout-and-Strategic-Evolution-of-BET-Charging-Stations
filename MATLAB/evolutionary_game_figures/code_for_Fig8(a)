@@ -1,0 +1,100 @@
+clc; clear; close all;
+
+% ================= 1. Global Style Settings =================
+fig = figure('Color', 'w', 'Position', [100 100 900 800]); % Slightly widen the canvas to leave room for the legend
+hold on; grid on;
+
+ax = gca;
+ax.Box = 'on'; ax.LineWidth = 0.6;
+ax.GridColor = [232 232 232]/255; ax.GridAlpha = 0.8;
+ax.XColor = 'k'; ax.YColor = 'k'; ax.ZColor = 'k';
+ax.FontName = 'Arial'; ax.FontSize = 12;
+ax.XTick = 0:0.5:1; ax.YTick = 0:0.5:1; ax.ZTick = 0:0.5:1;
+axis([0 1 0 1 0 1]);
+
+% Reference square frame (z=0.2)
+plot3([0 1 1 0 0], [0 0 1 1 0], [0.2 0.2 0.2 0.2 0.2], 'Color', [0.94 0.94 0.94], 'LineWidth', 1.0, 'HandleVisibility', 'off');
+
+% ================= 2. Scenario and Parameter Settings =================
+scenarios = {'Downtown', 'Suburban'};
+line_styles = {'-', '--'}; % Solid line for downtown, dashed line for suburban
+P1_vals = [0.6, 1, 2];
+colors = [168 32 32; 32 88 153; 54 112 48] / 255; % Dark brick red, steel blue, olive green
+
+% Store the final convergence point of each scenario so the scatter points can be drawn together at the end
+end_points = zeros(2, 3, 3); % 2 scenarios x 3 P1 values x 3 coordinates
+
+% ================= 3. Double-Loop Computation and Plotting =================
+for s = 1:2 % 1=Downtown, 2=Suburban
+    if s == 1
+        C1=3.0; C3=0.1; S=3.0; C5=10.0; r=0.6; P2=2; N1=100; Q1=80; N2=50; Q2=80; 
+        P5=2; C6=0.7; C9=10; CM=0.3; RA=5.0; V1=50.0;
+    else
+        C1=2.0; C3=0.1; S=5.0; C5=2.0; r=0.6; P2=2; N1=30; Q1=60; N2=10; Q2=60; 
+        P5=2; C6=0.8; C9=10; CM=0.3; RA=5.0; V1=10.0;
+    end
+    
+    for i = 1:3
+        P1 = P1_vals(i);
+        
+        % Solve
+        [t, y] = ode45(@(t,y) yaopin(t, y, C1, C3, S, C5, r, P1, P2, N1, Q1, N2, Q2, P5, C6, C9, CM, RA, V1), [0 50], [0.2 0.2 0.2]);
+        
+        % [Visual separation trick]: give the suburban (s==2) lines a tiny Z-axis offset
+        z_shift = 0;
+        if s == 2
+            z_shift = 0.015; % Let the suburban lines float slightly to avoid completely covering each other
+        end
+        
+        % Legend name
+        leg_name = sprintf('P_1 = %.1f (%s)', P1, scenarios{s});
+        
+        % (1) Draw the bottom-plane projection dotted line
+        plot3(y(:,1), y(:,2), zeros(size(y,1),1), 'Color', [colors(i,:) 0.15], 'LineWidth', 1.2, ...
+            'LineStyle', ':', 'HandleVisibility', 'off');
+        
+        % (2) Draw the main trajectory (handled differently for dashed/solid lines)
+        if s == 1 % Downtown (solid line + markers)
+            plot3(y(:,1), y(:,2), y(:,3), 'Color', colors(i,:), 'LineWidth', 2.2, ...
+                'LineStyle', '-', 'Marker', 'none', 'DisplayName', leg_name);
+        else % Suburban (dash-dot line + no markers + Z-axis offset)
+            plot3(y(:,1), y(:,2), y(:,3) + z_shift, 'Color', colors(i,:), 'LineWidth', 2.2, ...
+                'LineStyle', '-.', 'DisplayName', leg_name);
+        end
+        
+        % (3) Draw the starting point
+        scatter3(y(1,1), y(1,2), y(1,3) + z_shift, 50, colors(i,:), 'filled', ...
+            'MarkerEdgeColor', 'w', 'LineWidth', 0.7, 'HandleVisibility', 'off');
+            
+        % (4) Draw the ending point (filled circle for downtown, hollow circle for suburban, for further distinction)
+        if s == 1
+            scatter3(y(end,1), y(end,2), y(end,3), 80, colors(i,:), 'filled', ...
+                'MarkerEdgeColor', 'w', 'LineWidth', 0.7, 'HandleVisibility', 'off');
+        else
+            scatter3(y(end,1), y(end,2), y(end,3) + z_shift, 60, colors(i,:), 'Marker', 'o', ...
+                'MarkerFaceColor', 'none', 'MarkerEdgeColor', colors(i,:), 'LineWidth', 1.5, 'HandleVisibility', 'off');
+        end
+    end
+end
+
+% ================= 4. Labels, Viewing Angle and Legend =================
+xlabel('\it a', 'FontName', 'Arial', 'FontSize', 14, 'Color', 'k');
+ylabel('\it b', 'FontName', 'Arial', 'FontSize', 14, 'Color', 'k');
+zlabel('\it c', 'FontName', 'Arial', 'FontSize', 14, 'Color', 'k');
+
+view([-37.5, 30]); % Fixed viewing angle
+
+lgd = legend('Location', 'northeast');
+lgd.Box = 'off'; lgd.FontName = 'Arial'; lgd.FontSize = 11; lgd.TextColor = 'k';  
+title(''); 
+
+% ================= 5. Export Vector Graphic =================
+% exportgraphics(fig, 'Figure_5a_Scenario_Comparison.pdf', 'ContentType', 'vector', 'BackgroundColor', 'white');
+
+% ================= 6. Differential Equation Function =================
+function dydt = yaopin(t, y, C1, C3, S, C5, r, P1, P2, N1, Q1, N2, Q2, P5, C6, C9, CM, RA, V1)
+    dydt = zeros(3,1);
+    dydt(1) = y(1)*(1-y(1))*(y(3)*(P1*N1*r*Q1 - C1*S - C3 - C5 - C6*N1*r*Q1 - C9 - CM + C6*N2*Q2 - RA + P2*N2*Q2) + P1*N1*r*Q1 - C1*S - C3 - C5 - C6*N1*r*Q1 - C9 - CM + RA - C6*N2*Q2 - V1);
+    dydt(2) = y(2)*(1-y(2))*(y(1)*(P5*N1*Q1 - P1*N1*r*Q1 - P5*N1*r*Q1));
+    dydt(3) = y(3)*(1-y(3))*(P5*N2*Q2 - P2*N2*Q2);
+end
